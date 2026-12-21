@@ -122,12 +122,17 @@
   #landing{position:fixed;inset:0;overflow:auto;background:#0e1b33;font-family:var(--px);color:#fff8ec}
   #landing .scene{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
   #landing .box > *:not(.scene){position:relative;z-index:1}
-  #landing .spacer{flex:none;height:calc(var(--z,3)*82px)}
+  #landing .stage{flex:none;width:min(1500px,100%);margin-top:18px;display:grid;grid-template-columns:1fr calc(var(--z,3)*100px) 1fr;align-items:center;min-height:calc(var(--z,3)*82px);padding-bottom:calc(var(--z,3)*22px)}
+  #landing .poem{margin:0;padding:0 8px;font-size:clamp(14px,1.3vw,17px);line-height:1.65;white-space:nowrap;color:rgba(255,248,236,.72);text-shadow:0 1px 3px rgba(8,20,43,.9)}
+  #landing .poem:first-child{text-align:right;padding-right:calc(var(--z,3)*9px)}#landing .poem:last-child{text-align:left;padding-left:calc(var(--z,3)*9px)}
+  @media (max-width:760px){
+    #landing .stage{display:block;padding-bottom:calc(var(--z,3)*82px);min-height:0;text-align:center}
+    #landing .gap{display:none}
+    #landing .poem,#landing .poem:first-child,#landing .poem:last-child{white-space:normal;text-align:center;padding:0;margin:0 auto 14px;font-size:16px;max-width:360px}
+  }
   #landing .box{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(6vh,24px) 20px 28px;text-align:center}
   #landing h1{font-size:clamp(40px,10vw,76px);margin:0;line-height:1;text-shadow:0 5px 0 #7d1a1f,0 8px 0 rgba(0,0,0,.35);color:#fff8ec;letter-spacing:1px}
   #landing .sub{font-family:system-ui,sans-serif;font-size:clamp(16px,3.6vw,20px);margin:14px auto 0;max-width:440px;line-height:1.5;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-  #landing .poems{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:26px auto 0;width:min(800px,100%)}
-  #landing .poems p{margin:0;padding:12px 14px;background:rgba(8,20,43,.72);border:3px solid rgba(255,248,236,.85);border-radius:10px;font-size:clamp(16px,3.8vw,18px);line-height:1.5;text-shadow:none}
   #landing .cta{margin-top:auto;width:min(420px,100%);display:grid;gap:12px;margin-top:22px}
   #playBtn{font-family:var(--px);font-size:clamp(26px,6vw,34px);font-weight:700;border:4px solid #2b1d14;background:#d9434a;color:#fff;border-radius:12px;padding:18px 20px;box-shadow:0 7px 0 #2b1d14;animation:pulse2 1.6s ease-in-out infinite}
   #playBtn:active{transform:translateY(5px);box-shadow:0 2px 0 #2b1d14;animation:none}
@@ -157,11 +162,11 @@
         <div class="msgl" id="linkErr"></div>
       </div>
     </div>
-    <div class="poems">
-      <p lang="ru">Снежинки кружатся в окне,<br>Мерцает ёлка в тишине.<br>Пусть в этом домике родном<br>Всегда тепло и свет кругом.</p>
-      <p lang="de">Draußen glitzert still der Schnee,<br>drinnen duftet Zimt und Tee.<br>Wir sind zusammen, groß und klein,<br>so soll es immer Weihnacht sein.</p>
+    <div class="stage" id="landSpacer">
+      <p class="poem" lang="ru">Снежинки кружатся в окне,<br>Мерцает ёлка в тишине.<br>Пусть в этом домике родном<br>Всегда тепло и свет кругом.</p>
+      <span class="gap"></span>
+      <p class="poem" lang="de">Draußen glitzert still der Schnee,<br>drinnen duftet Zimt und Tee.<br>Wir sind zusammen, groß und klein,<br>so soll es immer Weihnacht sein.</p>
     </div>
-    <div class="spacer" id="landSpacer"></div>
     <div class="orgl"><a href="#orga">Organisator-Bereich</a></div>
   </div>
 </div>

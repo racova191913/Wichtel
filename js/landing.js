@@ -43,7 +43,7 @@ async function initLanding(token){
   let W = 0, H = 0, Z = 4, t = 0, raf = 0;
   const boxEl = cv.parentElement;
   function size(){
-    W = innerWidth; Z = Math.max(3, Math.floor(Math.min(innerWidth/110, innerHeight/110)));
+    W = innerWidth; Z = Math.max(3, Math.min(5, Math.floor(Math.min(innerWidth/110, innerHeight/110))));
     el.style.setProperty("--z", Z);
     H = boxEl.clientHeight; cv.width = Math.ceil(W/Z); cv.height = Math.ceil(H/Z);
   }
