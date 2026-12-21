@@ -502,17 +502,18 @@ async function initGame(token){
 
   // Sprechblase
   const chatBar = $("#chatBar"), chatIn = $("#chatIn");
-  $("#chatBtn").addEventListener("click", () => { chatBar.classList.toggle("hidden"); if (!chatBar.classList.contains("hidden")){ held.clear(); chatIn.value = P.say || ""; chatIn.focus(); } });
-  function sendSay(){ const txt = chatIn.value.trim().slice(0, 80); if (!txt) return; P.say = txt; net.update({say:txt, sayAt:Date.now()}); chatBar.classList.add("hidden"); chatIn.blur(); }
+  function openChat(){ held.clear(); chatBar.classList.remove("hidden"); chatIn.value = ""; chatIn.focus(); }
+  $("#chatBtn").addEventListener("click", () => { if (chatBar.classList.contains("hidden")) openChat(); else { chatBar.classList.add("hidden"); chatIn.blur(); } });
+  function sendSay(){ const txt = chatIn.value.trim().slice(0, 80); if (!txt){ chatBar.classList.add("hidden"); chatIn.blur(); return; } P.say = txt; net.update({say:txt, sayAt:Date.now()}); chatBar.classList.add("hidden"); chatIn.blur(); }
   function clearSay(){ P.say = ""; net.update({say:null}); chatIn.value = ""; }
   $("#chatSend").addEventListener("click", sendSay);
   $("#chatClear").addEventListener("click", () => { clearSay(); chatBar.classList.add("hidden"); });
   chatIn.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); sendSay(); } if (e.key === "Escape") chatBar.classList.add("hidden"); });
-  let myBubble = null;                                // screen rect of my own bubble
+  let myBubble = null;                                // screen rect of the close button on my own bubble
   cv.addEventListener("pointerdown", e => {
     if (!myBubble || !P.say) return;
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (x >= myBubble.x && x <= myBubble.x + myBubble.w && y >= myBubble.y && y <= myBubble.y + myBubble.h) clearSay();
+    if (Math.abs(x - myBubble.x) <= 16 && Math.abs(y - myBubble.y) <= 16) clearSay();
   });
 
   /* ---------- the pot ---------- */
@@ -570,7 +571,8 @@ async function initGame(token){
     if (e.target && e.target.tagName === "INPUT") return;
     if (modalOpen() || choiceOpen()) return;                        // let the task have the keyboard
     if (e.key in KEYDIR){ e.preventDefault(); if (!dialogOpen() && !revealOpen()) held.add(KEYDIR[e.key]); return; }
-    if (e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E"){ e.preventDefault(); if (!e.repeat) action(); }
+    if (e.key === "Enter"){ e.preventDefault(); if (e.repeat) return; if (dialogOpen()) dialogAdvance(); else if (started && !revealOpen()) openChat(); return; }
+    if (e.key === " " || e.key === "e" || e.key === "E"){ e.preventDefault(); if (!e.repeat) action(); }
   });
   addEventListener("keyup", e => { if (e.key in KEYDIR) held.delete(KEYDIR[e.key]); });
   addEventListener("blur", () => held.clear());
@@ -606,6 +608,7 @@ async function initGame(token){
       `Hallo ${names[me]}! Willkommen im Домик 2026. 🎄`,
       "Im Wohnzimmer warten 6 Aufgaben auf dich. Die Stationen mit dem roten ! sind noch offen.",
       "Stell dich vor eine Station und drück A (oder Leertaste).",
+      "Mit ENTER kannst du jederzeit etwas sagen, dann siehst du eine Sprechblase über deinem Kopf, die auch die anderen sehen.",
       "Wenn du alle 6 geschafft hast, öffnet sich der Wichtel-Topf in der Mitte. Viel Spaß!"
     ]);
   });
@@ -712,7 +715,11 @@ async function initGame(token){
     roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - 6, by + bh - 1); ctx.lineTo(cx + 6, by + bh - 1); ctx.lineTo(cx, by + bh + 8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#2b1d14"; shown.forEach((l, k) => ctx.fillText(l, bx + 10, by + 18 + k*lh));
-    if (p === P){ myBubble = {x:bx, y:by, w:bw, h:bh}; ctx.font = "11px system-ui"; ctx.fillStyle = "#9a8a7a"; ctx.fillText("✕", bx + bw - 14, by + 11); }
+    if (p === P){
+      const xx = bx + bw - 2, yy = by + 2; myBubble = {x:xx, y:yy};
+      ctx.fillStyle = "#d9434a"; ctx.beginPath(); ctx.arc(xx, yy, 9, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xx - 3.5, yy - 3.5); ctx.lineTo(xx + 3.5, yy + 3.5); ctx.moveTo(xx + 3.5, yy - 3.5); ctx.lineTo(xx - 3.5, yy + 3.5); ctx.stroke();
+    }
     ctx.restore();
   }
 
