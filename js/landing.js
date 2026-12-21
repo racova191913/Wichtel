@@ -1,6 +1,6 @@
 "use strict";
 /* Startseite: eindeutiger "Jetzt spielen"-Knopf, Organisator-Bereich nur über #orga. */
-function initLanding(){
+async function initLanding(token){
   const el = $("#landing"); el.classList.remove("hidden");
   const KEY = "wichtel-last-link";
   let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
@@ -11,7 +11,17 @@ function initLanding(){
     if (!m){ err.textContent = "Das sieht nicht nach deinem Link aus. Kopier ihn bitte komplett aus der WhatsApp-Nachricht."; return; }
     location.hash = "w=" + m[1];
   }
-  if (saved && /#w=/.test(saved)){
+  if (token){
+    /* Persönlicher Link: Startseite zeigen, ein Klick auf Spielen und man ist als diese Person im Haus. */
+    let who = "";
+    try { const d = await unseal(token); if (!Array.isArray(d.n) || typeof d.m !== "number") throw 0; who = String(d.n[d.m]); }
+    catch { el.classList.add("hidden"); initGame(token); return; }
+    $("#landing .sub").textContent = `Hallo ${who}! Löse 6 kleine Aufgaben im Wichtelhaus und zieh dann dein geheimes Los. 🎄`;
+    play.addEventListener("click", () => {
+      try { localStorage.setItem(KEY, location.href); } catch {}
+      el.classList.add("hidden"); initGame(token);
+    });
+  } else if (saved && /#w=/.test(saved)){
     play.textContent = "▶ Weiterspielen";
     play.addEventListener("click", () => go(saved));
     const other = document.createElement("button");
@@ -31,8 +41,13 @@ function initLanding(){
   const stars = Array.from({length:70}, () => [rnd(), rnd()*0.55, rnd()*6]);
   const flakes = Array.from({length:90}, () => [rnd(), rnd(), 0.5 + rnd(), rnd()*6]);
   let W = 0, H = 0, Z = 4, t = 0, raf = 0;
-  function size(){ W = innerWidth; H = innerHeight; Z = Math.max(3, Math.floor(Math.min(W/110, H/110))); cv.width = Math.ceil(W/Z); cv.height = Math.ceil(H/Z); cv.style.imageRendering = "pixelated"; }
-  addEventListener("resize", size); size();
+  const boxEl = cv.parentElement;
+  function size(){
+    W = innerWidth; Z = Math.max(3, Math.floor(Math.min(innerWidth/110, innerHeight/110)));
+    el.style.setProperty("--z", Z);
+    H = boxEl.clientHeight; cv.width = Math.ceil(W/Z); cv.height = Math.ceil(H/Z);
+  }
+  size(); new ResizeObserver(size).observe(boxEl);
   const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
   function frame(now){
     if (!document.body.contains(cv) || el.classList.contains("hidden")) return;
@@ -41,7 +56,7 @@ function initLanding(){
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     for (const [x, y, p] of stars) if (Math.sin(t*2 + p) > -0.4) R(x*w, y*h, 1, 1, "#fff");
     R(w*0.8, h*0.12, 7, 7, "#fdf3c4"); R(w*0.8 - 1, h*0.12 + 1, 9, 5, "#fdf3c4");
-    const gy = Math.round(h*0.82);
+    const gy = h - 22;
     R(0, gy, w, h - gy, "#e4edf8"); R(0, gy, w, 2, "#fff");
     // house
     const hw = Math.min(70, w*0.7), hx = Math.round(w/2 - hw/2), hy = gy - 38;

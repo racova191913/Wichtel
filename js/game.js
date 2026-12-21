@@ -266,7 +266,7 @@ async function initGame(token){
   const target = data.t >= 0 ? names[data.t] : "den Weihnachtsmann 🎅";
   const demo = !!data.demo;
   if (demo) $("#testBadge").classList.remove("hidden");
-  document.title = `Wichtelhaus · ${names[me]} 🎄`;
+  document.title = `Домик 2026 · ${names[me]} 🎄`;
 
   const boardEl = $("#board"), boardBody = $("#boardBody");
 
@@ -652,7 +652,7 @@ async function initGame(token){
    ========================================================= */
 (function(){
   const m = location.hash.match(/^#w=([A-Za-z0-9_-]+)/);
-  if (m){ try { localStorage.setItem("wichtel-last-link", location.href); } catch {} initGame(m[1]); }
+  if (m) initLanding(m[1]);
   else if (location.hash === "#orga") initOrganizer();
   else initLanding();
   addEventListener("hashchange", () => location.reload());
