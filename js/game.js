@@ -652,6 +652,8 @@ async function initGame(token){
    ========================================================= */
 (function(){
   const m = location.hash.match(/^#w=([A-Za-z0-9_-]+)/);
-  if (m) initGame(m[1]); else initOrganizer();
+  if (m){ try { localStorage.setItem("wichtel-last-link", location.href); } catch {} initGame(m[1]); }
+  else if (location.hash === "#orga") initOrganizer();
+  else initLanding();
   addEventListener("hashchange", () => location.reload());
 })();
