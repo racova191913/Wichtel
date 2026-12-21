@@ -28,12 +28,31 @@ function findDraw(n, blocked){
   return null;
 }
 
+async function verifyDraw(perm, names, links, blocked, room){
+  const n = names.length, give = Array(n).fill(0), get = Array(n).fill(0);
+  if (perm.length !== n || links.length !== n) return {ok:false, reason:"falsche Anzahl"};
+  for (let i = 0; i < n; i++){
+    let d;
+    try { d = await unseal(links[i].url.split("#w=")[1]); } catch { return {ok:false, reason:`Link ${i + 1} nicht lesbar`}; }
+    if (d.m !== i || d.r !== room) return {ok:false, reason:`Link ${i + 1} gehört nicht zur richtigen Person`};
+    if (!Number.isInteger(d.t) || d.t < 0 || d.t >= n) return {ok:false, reason:`Link ${i + 1} ohne gültiges Los`};
+    if (d.t !== perm[i]) return {ok:false, reason:`Link ${i + 1} passt nicht zur Auslosung`};
+    if (d.t === i) return {ok:false, reason:`${names[i]} hat sich selbst gezogen`};
+    if (blocked(i, d.t)) return {ok:false, reason:`${names[i]} hat einen ausgeschlossenen Partner gezogen`};
+    if (JSON.stringify(d.n) !== JSON.stringify(names)) return {ok:false, reason:`Namensliste in Link ${i + 1} weicht ab`};
+    give[i]++; get[d.t]++;
+  }
+  if (!give.every(c => c === 1)) return {ok:false, reason:"jemand verschenkt nicht genau 1 Geschenk"};
+  if (!get.every(c => c === 1)) return {ok:false, reason:"jemand bekommt nicht genau 1 Geschenk"};
+  return {ok:true};
+}
+
 function initOrganizer(){
   $("#org").classList.remove("hidden");
   const input = $("#input"), peopleEl = $("#people"), parseMsg = $("#parseMsg");
   const drawBtn = $("#drawBtnOrg"), redrawBtn = $("#redrawBtn"), drawMsg = $("#drawMsg");
   let state = {people:[], matrix:[], valid:false};
-  let links = null;
+  let links = null, backupText = null;
   const base = location.href.split("#")[0];
 
   function msg(el, kind, html){ el.innerHTML = html ? `<div class="msg ${kind}">${html}</div>` : ""; }
@@ -87,10 +106,23 @@ function initOrganizer(){
       const token = await seal({v:2, n:names, m:i, t:perm[i], r:room});
       links.push({name:people[i].name, email:people[i].email, url:`${base}#w=${token}`});
     }
-    // forget the result: only the sealed links remain
+    // Prüfung: jede Person verschenkt genau einmal und bekommt genau einmal, niemand sich selbst, keine ausgeschlossenen Paare.
+    // Geprüft wird an den fertigen Links selbst (sie werden wieder entschlüsselt), nicht nur an der Rohauslosung.
+    const check = await verifyDraw(perm, names, links, blockedFn(matrix), room);
+    if (!check.ok){
+      links = null; backupText = null; perm.fill(-1);
+      msg(drawMsg, "err", `Die Prüfung der Auslosung ist fehlgeschlagen (${esc(check.reason)}). Es wurden keine Links erzeugt. Bitte nochmal auslosen.`);
+      return;
+    }
+    // Klartext nur für die Notfall-Datei im Speicher halten (wird nirgends angezeigt)
+    backupText = "NOTFALL-DATEI: WER WICHTELT WEN\n" +
+      "Achtung: Diese Datei verrät die komplette Zuordnung. Nicht ansehen, wenn du dich überraschen lassen willst!\n" +
+      "Nur öffnen, wenn ein Link verloren gegangen ist oder etwas nicht funktioniert.\n\n" +
+      names.map((n, i) => `${n}  →  beschenkt  →  ${names[perm[i]]}`).join("\n") + "\n";
+    // forget the raw result: only the sealed links (and the sealed backup text) remain
     perm.fill(-1);
     input.readOnly = true; drawBtn.disabled = true; redrawBtn.classList.remove("hidden");
-    msg(drawMsg, "ok", "Fertig ausgelost! 🎉 Niemand außer den Beschenkenden erfährt das Ergebnis.");
+    msg(drawMsg, "ok", `Fertig ausgelost! 🎉 Geprüft: Alle ${names.length} Personen verschenken genau 1 Geschenk und bekommen genau 1, niemand zieht sich selbst oder den Partner, und alle ${names.length} Links lassen sich korrekt öffnen.<br>Niemand außer den Beschenkenden erfährt das Ergebnis.`);
     renderLinks();
   });
 
@@ -102,7 +134,7 @@ function initOrganizer(){
       return;
     }
     redrawArmed = false; redrawBtn.textContent = "↺ Neu auslosen";
-    links = null; input.readOnly = false; redrawBtn.classList.add("hidden");
+    links = null; backupText = null; input.readOnly = false; redrawBtn.classList.add("hidden");
     $("#linksCard").classList.add("hidden"); msg(drawMsg,"",""); refresh();
   });
 
@@ -129,6 +161,22 @@ function initOrganizer(){
     if (location.protocol === "file:")
       msg($("#linkMsg"), "warn", "Achtung: Du hast die Seite als Datei geöffnet. Die Links funktionieren nur, wenn die Seite im Internet liegt (z.&nbsp;B. GitHub Pages).");
   }
+
+  let dlArmed = false;
+  $("#backupBtn").addEventListener("click", () => {
+    if (!backupText) return;
+    const b = $("#backupBtn");
+    if (!dlArmed){
+      dlArmed = true; b.textContent = "⚠️ Die Datei verrät alles! Wirklich? Nochmal klicken";
+      setTimeout(() => { dlArmed = false; b.textContent = "🆘 Notfall-Datei: wer wichtelt wen"; }, 6000);
+      return;
+    }
+    dlArmed = false; b.textContent = "🆘 Notfall-Datei: wer wichtelt wen";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([backupText], {type:"text/plain;charset=utf-8"}));
+    a.download = "wichtel-notfall-zuordnung.txt"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
 
   $("#saveBtn").addEventListener("click", () => {
     if (!links) return;
