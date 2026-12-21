@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Wichtelhaus 🎄</title>
+<meta name="claude:search" content="Eine Wichtel-Auslosung für Weihnachten als kleines Pixel-Rollenspiel in Draufsicht. Alle laufen live im selben Wohnzimmer herum, lösen sechs Aufgaben an Stationen und dürfen danach ihr geheimes Los aus dem Wichtel-Topf ziehen. Auch bekannt als Secret Santa oder Julklapp.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#b3262d;--red2:#d9434a;--green:#1f5e3b;--green2:#2f7d52;--gold:#f2c14e;--cream:#fff8ec;--ink:#2b1d14;--muted:#7a6656;
+        --px:"Pixelify Sans",ui-monospace,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#14261c}
+  .serif{font-family:var(--px)}
+  button{font:inherit;cursor:pointer}
+  /* ---------- Organizer ---------- */
+  #org{min-height:100%;background:
+      radial-gradient(1200px 500px at 50% -100px,#2f7d52 0%,transparent 70%),
+      linear-gradient(#173b28,#0f2219);padding:28px 16px 60px}
+  .wrap{max-width:760px;margin:0 auto}
+  .hero{color:var(--cream);text-align:center;margin:10px 0 26px}
+  .hero h1{font-size:clamp(30px,6vw,46px);margin:0 0 6px;letter-spacing:.5px}
+  .hero p{margin:0;opacity:.85;font-size:16px;line-height:1.5}
+  .card{background:var(--cream);border-radius:18px;padding:22px 22px 20px;margin:0 0 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .card h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+  .step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-size:15px;font-weight:700;flex:none}
+  .card p.help{margin:4px 0 14px;color:var(--muted);font-size:14.5px;line-height:1.5}
+  textarea{width:100%;min-height:150px;border:1.5px solid #e3d5c2;border-radius:12px;padding:12px;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fff;color:var(--ink);resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+  .btn{border:0;border-radius:12px;padding:11px 16px;font-weight:650;background:#efe3d2;color:var(--ink);display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:15px}
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--red);color:#fff;box-shadow:0 4px 0 #7d1a1f}
+  .btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #7d1a1f}
+  .btn.green{background:var(--green2);color:#fff}
+  .btn.small{padding:8px 12px;font-size:14px;border-radius:10px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.done{background:#d8ecd9;color:#1f5e3b}
+  .file{position:relative;overflow:hidden}
+  .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .people{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:#fff;border:1.5px solid #e3d5c2;border-radius:999px;padding:6px 12px 6px 8px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+  .dot{width:18px;height:18px;border-radius:50%}
+  .chip small{color:var(--muted)}
+  .msg{margin-top:12px;font-size:14.5px;line-height:1.45;padding:10px 12px;border-radius:10px}
+  .msg.err{background:#fde3e3;color:#8a1c22}
+  .msg.ok{background:#e1f1e3;color:#1f5e3b}
+  .msg.warn{background:#fff1cf;color:#6b4c00}
+  .links{display:grid;gap:10px;margin-top:6px}
+  .lrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1.5px solid #eadcc8;border-radius:14px;padding:10px 12px}
+  .lrow .who{flex:1 1 140px;font-weight:700;display:flex;align-items:center;gap:10px;min-width:120px}
+  .lrow .acts{display:flex;flex-wrap:wrap;gap:6px}
+  .foot{color:#cfe3d6;opacity:.75;text-align:center;font-size:13px;margin-top:22px;line-height:1.6}
+  .hidden{display:none !important}
+
+  /* ---------- Game ---------- */
+  #game{position:fixed;inset:0;background:#24140e;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:var(--px)}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;z-index:20}
+  .pbox{background:#fffdf6;border:4px solid #2b1d14;box-shadow:inset 0 0 0 3px #f2c14e,0 8px 0 rgba(0,0,0,.35);border-radius:10px}
+  .pbtn{font-family:var(--px);font-size:18px;font-weight:700;border:3px solid #2b1d14;background:var(--red2);color:#fff;border-radius:8px;padding:10px 18px;box-shadow:0 4px 0 #2b1d14}
+  .pbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d14}
+  #start .pbox{max-width:420px;padding:26px 24px;text-align:center}
+  #start h1{margin:0 0 10px;font-size:34px;color:var(--red)}
+  #start p{font-family:system-ui,sans-serif;line-height:1.5;margin:0 0 18px;color:#4a3828}
+  #hud{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:5;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  .chip2{background:#fffdf6;border:3px solid #2b1d14;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .live{font-size:13px}.live.on{color:#1f8a4c}.live.off{color:#9a6a00}
+  #boardBtn{margin-left:auto}
+  #board{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);right:10px;width:min(360px,calc(100vw - 20px));z-index:6;padding:10px 12px}
+  #board h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  #board h3 button{border:0;background:none;font-size:18px}
+  .brow{display:grid;grid-template-columns:18px minmax(0,1fr) auto 20px;align-items:center;gap:8px;padding:5px 2px;border-top:2px dashed #eadcc8}
+  .brow.me{background:#fff3cf;border-radius:6px}
+  .bdot{width:16px;height:16px;border-radius:50%;border:2px solid #2b1d14}
+  .bname{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bname small{display:block;font-weight:400;font-size:11.5px;color:#9a8a7a}.bname small.on{color:#1f8a4c}
+  .btasks{display:flex;gap:2px}
+  .bt{font-size:15px;filter:grayscale(1);opacity:.28}.bt.ok{filter:none;opacity:1}
+  #dialog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 176px);width:min(640px,calc(100vw - 20px));padding:16px 20px 20px;font-size:19px;line-height:1.4;z-index:8;min-height:86px;cursor:pointer}
+  #dialogMore{position:absolute;right:14px;bottom:6px;animation:blink 1s steps(2) infinite;color:var(--red)}
+  @keyframes blink{50%{opacity:0}}
+  #pad{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;padding:0 16px;z-index:7;pointer-events:none}
+  .dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);pointer-events:auto}
+  .dpad button,#aBtn{border:3px solid #2b1d14;background:#fffdf6;color:#2b1d14;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.35);touch-action:none}
+  .dpad button{border-radius:10px}
+  .dpad button.on,.dpad button:active{background:#f2c14e;transform:translateY(2px)}
+  .dpad [data-dir="3"]{grid-column:2;grid-row:1}.dpad [data-dir="1"]{grid-column:1;grid-row:2}.dpad [data-dir="2"]{grid-column:3;grid-row:2}.dpad [data-dir="0"]{grid-column:2;grid-row:3}
+  .abox{display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:auto}
+  #aBtn{width:78px;height:78px;border-radius:50%;background:var(--red2);color:#fff;font-family:var(--px);font-size:30px;font-weight:700}
+  #aBtn:active{transform:translateY(3px)}
+  #aHint{font-size:14px;padding:4px 10px}
+  @media (hover:hover) and (pointer:fine){ .dpad{opacity:.55} .dpad:hover{opacity:1} }
+  #toast{position:absolute;left:50%;transform:translateX(-50%);top:70px;z-index:9;font-size:15px;padding:8px 14px;max-width:90vw;text-align:center}
+  .testbadge{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:10px;background:var(--gold);color:#3b2a00;font-weight:700;font-size:12.5px;border:2px solid #2b1d14;border-radius:6px;padding:3px 8px;z-index:5}
+  /* task modal */
+  #task{z-index:30;background:rgba(20,10,6,.6)}
+  #task .pbox{width:min(720px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+  .thead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:3px solid #2b1d14;background:#f2c14e;font-size:20px;font-weight:700}
+  .thead button{border:3px solid #2b1d14;background:#fffdf6;border-radius:8px;width:40px;height:40px;font-size:18px}
+  #taskBody{position:relative;overflow:auto;padding:14px;font-family:system-ui,sans-serif;flex:1;touch-action:auto;user-select:text;-webkit-user-select:text}
+  .taskbox{min-height:200px}
+  .tasknote{font-size:16px;line-height:1.5}
+  .taskwin{position:absolute;inset:0;background:rgba(255,253,246,.94);display:grid;place-content:center;justify-items:center;gap:16px;font-family:var(--px)}
+  .taskwin .big{font-size:40px;color:#1f8a4c;font-weight:700}
+  /* reveal */
+  #reveal{z-index:40}
+  .slip{position:relative;width:min(380px,88vw);background:repeating-linear-gradient(#fffdf6 0 30px,#eef2ff 30px 31px);border:4px solid #2b1d14;border-radius:6px;padding:28px 22px 24px;text-align:center;
+        box-shadow:0 30px 80px rgba(0,0,0,.5);transform-origin:50% 0;animation:unfold .9s cubic-bezier(.2,.9,.25,1.2) both}
+  @keyframes unfold{0%{transform:perspective(700px) rotateX(-88deg) scale(.3);opacity:0}60%{opacity:1}100%{transform:perspective(700px) rotateX(0) scale(1)}}
+  .slip .pre{font-size:18px;color:#6b5a48}
+  .slip .name{font-size:clamp(34px,10vw,50px);font-weight:700;color:var(--red);margin:6px 0 10px;line-height:1.1;word-break:break-word}
+  .slip .post{font-family:system-ui,sans-serif;font-size:15px;color:#4a3828;line-height:1.5;margin-bottom:16px}
+  @media (prefers-reduced-motion:reduce){.slip{animation:none}#dialogMore{animation:none}}
+</style>
+</head>
+<body>
+<!-- ======================= ORGANIZER ======================= -->
+<div id="org" class="hidden">
+  <div class="wrap">
+    <div class="hero">
+      <h1 class="serif">🎄 Wichtel-Auslosung</h1>
+      <p>Lose alle aus, ohne selbst zu wissen, wer wen beschenkt.<br>Jede Person bekommt einen eigenen Link ins Wichtelhaus.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">1</span> Wer macht mit?</h2>
+      <p class="help">Lade deine <b>wichteln.csv</b> oder schreib einfach pro Zeile einen Namen (optional mit E-Mail: <code>Name,mail@beispiel.de</code>).
+        Paare, die sich nicht gegenseitig ziehen sollen, kannst du unter <code>Matrix:</code> mit einer 1 markieren.</p>
+      <textarea id="input" spellcheck="false" placeholder="Anna,anna@example.com
+Ben,ben@example.com
+Clara
+David
+
+Matrix:
+1,1,0,0
+1,1,0,0
+0,0,1,1
+0,0,1,1"></textarea>
+      <div class="row">
+        <label class="btn file">📄 CSV-Datei laden<input id="file" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+        <button class="btn" id="demoBtn">🎮 Spiel ausprobieren</button>
+      </div>
+      <div id="people" class="people"></div>
+      <div id="parseMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Auslosen</h2>
+      <p class="help">Die Auslosung passiert nur hier in deinem Browser. Das Ergebnis wird nirgends angezeigt oder gespeichert, sondern steckt verschlüsselt in den Links.</p>
+      <div class="row">
+        <button class="btn primary" id="drawBtnOrg" disabled>🎲 Jetzt auslosen</button>
+        <button class="btn hidden" id="redrawBtn">↺ Neu auslosen</button>
+      </div>
+      <div id="drawMsg"></div>
+      <div id="liveMsg"></div>
+    </div>
+
+    <div class="card hidden" id="linksCard">
+      <h2><span class="step">3</span> Links verschicken</h2>
+      <p class="help">Schick jeder Person <b>nur ihren eigenen Link</b>. Öffne die Links bitte nicht selbst, sonst ist die Überraschung weg 🙈</p>
+      <div id="links" class="links"></div>
+      <div class="row">
+        <button class="btn small" id="saveBtn">💾 Alle Links als Datei sichern</button>
+      </div>
+      <div id="linkMsg"></div>
+    </div>
+
+    <div class="foot">Kein Server, keine Datenbank, keine Kosten. Alles läuft in eurem Browser.<br>Der Teil hinter dem <b>#</b> im Link wird nie an einen Server geschickt.</div>
+  </div>
+</div>
+
+<!-- ======================= GAME ======================= -->
+<div id="game" class="hidden">
+  <canvas id="cv"></canvas>
+  <div id="hud" class="hidden">
+    <span class="chip2">Aufgaben <b id="myCount">0/6</b></span>
+    <span class="chip2 live" id="liveState">●</span>
+    <button class="chip2" id="boardBtn">📋 Wer hat was?</button>
+  </div>
+  <div class="testbadge hidden" id="testBadge">TESTMODUS</div>
+  <div id="board" class="pbox hidden"><h3>Aufgaben-Tafel <button id="boardClose" aria-label="Schließen">✕</button></h3><div id="boardBody"></div></div>
+  <div id="toast" class="pbox hidden"></div>
+  <div id="dialog" class="pbox hidden"><span id="dialogText"></span><span id="dialogMore">▼</span></div>
+  <div id="pad" class="hidden">
+    <div class="dpad">
+      <button data-dir="3" aria-label="hoch">▲</button><button data-dir="1" aria-label="links">◀</button>
+      <button data-dir="2" aria-label="rechts">▶</button><button data-dir="0" aria-label="runter">▼</button>
+    </div>
+    <div class="abox"><span id="aHint" class="chip2 hidden"></span><button id="aBtn" aria-label="Aktion">A</button></div>
+  </div>
+  <div class="ov" id="start">
+    <div class="pbox">
+      <h1>Wichtelhaus</h1>
+      <p>Hallo <b id="startName"></b>! 🎄 Im Wohnzimmer warten 6 Aufgaben. Wer alle schafft, darf sein Los aus dem Wichtel-Topf ziehen.</p>
+      <p style="font-size:14px;margin-top:-6px">Laufen: Pfeiltasten oder Steuerkreuz · Aktion: Leertaste oder A</p>
+      <button class="pbtn" id="startBtn">Los geht's!</button>
+    </div>
+  </div>
+  <div class="ov hidden" id="task"><div class="pbox"><div class="thead"><span id="taskTitle"></span><button id="taskClose" aria-label="Aufgabe schließen">✕</button></div><div id="taskBody"></div></div></div>
+  <div class="ov hidden" id="reveal"></div>
+  <div class="ov hidden" id="errorBox">
+    <div class="pbox" style="max-width:420px;padding:24px;text-align:center"><h1 style="margin:0 0 8px">Hoppla 🎅</h1>
+      <p style="font-family:system-ui,sans-serif;line-height:1.5">Dieser Link funktioniert leider nicht. Vielleicht wurde er beim Kopieren abgeschnitten? Frag am besten nach einem neuen Link.</p></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>window.WichtelGames = window.WichtelGames || {};</script>
+<script src="games/schach.js"></script>
+<script src="games/neuro.js"></script>
+<script src="games/mathe.js"></script>
+<script src="games/fotos.js"></script>
+<script src="games/fussball.js"></script>
+<script src="games/reisen.js"></script>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script src="js/organizer.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

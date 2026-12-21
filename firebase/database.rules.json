@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "wichtel": {
+      "$room": {
+        ".read": true,
+        "p": {
+          "$pid": {
+            ".write": "$pid.matches(/^p[0-9]{1,2}$/)",
+            ".validate": "newData.hasChildren(['x','y'])"
+          }
+        }
+      }
+    }
+  }
+}
