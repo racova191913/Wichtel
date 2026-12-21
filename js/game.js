@@ -439,7 +439,7 @@ async function initGame(token){
 
   async function playerMenu(q){
     if (P.hold >= 0){ toast("Du wirst gerade an der Hand geführt."); return; }
-    const gifts = TASKS.filter(t => P.done[t.id] && !(q.done && q.done[t.id]));
+    const gifts = P.drawn ? [] : TASKS.filter(t => P.done[t.id] && !(q.done && q.done[t.id]));
     const opts = [], acts = [];
     if (P.hand < 0 && q.hold < 0 && q.hand < 0){ opts.push(`🤝 ${q.name} an die Hand nehmen`); acts.push("hand"); }
     if (gifts.length){ opts.push("🎁 Eine Aufgabe schenken"); acts.push("gift"); }
@@ -452,10 +452,12 @@ async function initGame(token){
       toast(`Frage an ${q.name} gesendet …`);
       setTimeout(() => { if (P.hand < 0) net.update({req:null}); }, 45000);
     } else if (a === "gift"){
-      const j = await choose(`Welche Aufgabe schenkst du ${q.name}?`, [...gifts.map(t => `${t.icon} ${t.name}`), "Abbrechen"]);
+      const j = await choose(`Welche Aufgabe schenkst du ${q.name}? Sie ist danach bei dir weg und du musst sie neu lösen.`, [...gifts.map(t => `${t.icon} ${t.name}`), "Abbrechen"]);
       if (j >= 0 && j < gifts.length){
-        net.updateOther(q.i, {["done/" + gifts[j].id]: true}); if (q.done) q.done[gifts[j].id] = true; renderBoard();
-        say([`Du hast ${q.name} „${gifts[j].name}“ geschenkt. 🎁`]);
+        const g = gifts[j];
+        net.updateOther(q.i, {["done/" + g.id]: true}); if (q.done) q.done[g.id] = true;
+        delete P.done[g.id]; net.update({["done/" + g.id]: null}); saveLocal(); renderBoard();
+        say([`Du hast ${q.name} „${g.name}“ geschenkt. 🎁`, "Die Aufgabe ist bei dir wieder offen."]);
       }
     } else if (a === "release") releaseHand();
   }
