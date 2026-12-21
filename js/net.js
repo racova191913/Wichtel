@@ -23,7 +23,7 @@
       mode, connected: mode === "live", players: {},
       onChange(cb){ subs.push(cb); cb(net.players); },
       _set(p){ net.players = p || {}; subs.forEach(cb => cb(net.players)); },
-      update(){}, close(){}
+      update(){}, updateOther(){}, close(){}
     };
     return net;
   }
@@ -52,6 +52,7 @@
       net._set(net.players);
     });
     net.update = obj => myRef.update(obj).catch(e => console.warn("sync", e));
+    net.updateOther = (i, obj) => roomRef.child("p" + i).update(obj).catch(e => console.warn("sync", e));
     net.close = () => { myRef.update({on:false}); };
     addEventListener("pagehide", net.close);
     return net;
@@ -59,30 +60,39 @@
 
   /* ---------- Local (same browser only: tabs share via BroadcastChannel) ---------- */
   function localNet(room, me){
-    const key = "wichtel:" + room;
-    const read = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
-    const write = v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
-    const ch = "BroadcastChannel" in window ? new BroadcastChannel(key) : null;
+    /* Ein localStorage-Eintrag pro Spieler (so überschreiben sich Tabs nicht gegenseitig). */
+    const pre = "wichtel:" + room + ":";
+    const ch = "BroadcastChannel" in window ? new BroadcastChannel("wichtel:" + room) : null;
     const net = makeNet("local");
     const id = "p" + me;
     const now = () => Date.now();
+    const readOne = k => { try { return JSON.parse(localStorage.getItem(pre + k)) || {}; } catch { return {}; } };
     const view = () => {
-      const all = read();
+      const all = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++){
+          const k = localStorage.key(i);
+          if (k && k.startsWith(pre)){ const pid = k.slice(pre.length); all[pid] = readOne(pid); }
+        }
+      } catch {}
       for (const k in all) if (k !== id && now() - (all[k].seen || 0) > 6000) all[k].on = false;
       return all;
     };
-    function merge(obj){
-      const all = read(); const cur = all[id] || {};
+    function mergeFor(target, obj){
+      const cur = readOne(target);
       for (const [k, v] of Object.entries(obj)){
         if (k.includes("/")){ const [a, b] = k.split("/"); cur[a] = {...(cur[a] || {}), [b]: v}; }
         else cur[k] = v;
       }
-      cur.seen = now(); all[id] = cur; write(all);
+      if (target === id) cur.seen = now();
+      try { localStorage.setItem(pre + target, JSON.stringify(cur)); } catch {}
       ch && ch.postMessage(1); net._set(view());
     }
+    const merge = obj => mergeFor(id, obj);
     net.update = merge;
+    net.updateOther = (i, obj) => mergeFor("p" + i, obj);
     if (ch) ch.onmessage = () => net._set(view());
-    addEventListener("storage", e => { if (e.key === key) net._set(view()); });
+    addEventListener("storage", e => { if (e.key && e.key.startsWith(pre)) net._set(view()); });
     const beat = setInterval(() => merge({on:true}), 2000);
     net.close = () => { clearInterval(beat); merge({on:false}); };
     addEventListener("pagehide", net.close);

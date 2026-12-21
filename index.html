@@ -72,6 +72,14 @@
   .chip2{background:#fffdf6;border:3px solid #2b1d14;border-radius:8px;padding:6px 10px;font-size:15px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.35)}
   .live{font-size:13px}.live.on{color:#1f8a4c}.live.off{color:#9a6a00}
   #boardBtn{margin-left:auto}
+  #hud{flex-wrap:wrap}
+  #chatBar{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:min(560px,calc(100vw - 20px));display:flex;gap:8px;padding:10px;z-index:11}
+  #chatBar input{flex:1;min-width:0;font:16px system-ui,sans-serif;padding:10px;border:3px solid #2b1d14;border-radius:8px}
+  .pbtn.gray{background:#e6dccd;color:#2b1d14}
+  #choice{z-index:50;background:rgba(20,10,6,.55)}
+  #choice .pbox{width:min(420px,100%);padding:18px;text-align:center}
+  #choice p{font-family:system-ui,sans-serif;font-size:17px;line-height:1.45;margin:0 0 14px}
+  #choiceBtns{display:grid;gap:10px}
   #board{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);right:10px;width:min(360px,calc(100vw - 20px));z-index:6;padding:10px 12px}
   #board h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
   #board h3 button{border:0;background:none;font-size:18px}
@@ -233,10 +241,14 @@ Matrix:
   <div id="hud" class="hidden">
     <span class="chip2">Aufgaben <b id="myCount">0/6</b></span>
     <span class="chip2 live" id="liveState">●</span>
+    <button class="chip2" id="chatBtn">💬 Sagen</button>
+    <button class="chip2 hidden" id="handBtn"></button>
     <button class="chip2" id="boardBtn">📋 Wer hat was?</button>
   </div>
   <div class="testbadge hidden" id="testBadge">TESTMODUS</div>
   <div id="board" class="pbox hidden"><h3>Aufgaben-Tafel <button id="boardClose" aria-label="Schließen">✕</button></h3><div id="boardBody"></div></div>
+  <div id="chatBar" class="pbox hidden"><input id="chatIn" maxlength="80" placeholder="Was willst du sagen? (max. 80 Zeichen)" autocomplete="off"><button class="pbtn" id="chatSend">Senden</button><button class="pbtn gray" id="chatClear">Blase weg</button></div>
+  <div class="ov hidden" id="choice"><div class="pbox"><p id="choiceText"></p><div id="choiceBtns"></div></div></div>
   <div id="toast" class="pbox hidden"></div>
   <div id="dialog" class="pbox hidden"><span id="dialogText"></span><span id="dialogMore">▼</span></div>
   <div id="pad" class="hidden">

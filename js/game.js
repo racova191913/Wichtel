@@ -286,7 +286,7 @@ async function initGame(token){
   const local = loadLocal();
   const players = names.map((nm, i) => {
     const sp = SPAWNS[i % SPAWNS.length];
-    return {i, name:nm, x:sp[0], y:sp[1], px:sp[0], py:sp[1], d:0, on:false, joined:false, done:{}, drawn:false, moving:false, anim:0};
+    return {i, name:nm, x:sp[0], y:sp[1], px:sp[0], py:sp[1], d:0, on:false, joined:false, done:{}, drawn:false, moving:false, anim:0, say:"", hand:-1, hold:-1, req:null, ack:null, prevX:sp[0], prevY:sp[1]};
   });
   const P = players[me];
   if (local.pos){ P.x = P.px = local.pos[0]; P.y = P.py = local.pos[1]; P.d = local.pos[2] || 0; }
@@ -299,22 +299,34 @@ async function initGame(token){
   /* ---------- network ---------- */
   const net = await WichtelNet.connect(room, me);
   const doneCount = p => TASKS.filter(t => p.done && p.done[t.id]).length;
+  let ready = false, firstSelf = true;
+  const handled = new Set();
   net.onChange(all => {
     for (const p of players){
       const s = all["p" + p.i]; if (!s) continue;
+      const num = v => typeof v === "number" ? v : -1;
       if (p === P){
-        // merge progress made on another device
-        for (const k in (s.done || {})) if (s.done[k]) P.done[k] = true;
+        // progress: first union with what this browser remembers, afterwards the database wins
+        const nd = s.done || {};
+        const fresh = TASKS.filter(t => nd[t.id] && !P.done[t.id]);
+        if (firstSelf){ for (const k in nd) if (nd[k]) P.done[k] = true; firstSelf = false; }
+        else { P.done = Object.fromEntries(Object.entries(nd).filter(([, v]) => v)); }
+        if (ready && fresh.length) toast(`🎁 Du hast „${fresh.map(t => t.name).join(", ")}“ geschenkt bekommen oder erledigt bekommen!`);
         if (s.drawn) P.drawn = true;
+        P.hand = num(s.hand); P.hold = num(s.hold);
+        P.say = typeof s.say === "string" ? s.say : "";
         continue;
       }
       p.joined = true; p.on = !!s.on;
-      if (typeof s.x === "number"){ p.x = s.x; p.y = s.y; }
+      if (typeof s.x === "number"){ if (s.x !== p.x || s.y !== p.y){ p.prevX = p.x; p.prevY = p.y; } p.x = s.x; p.y = s.y; }
       if (typeof s.d === "number") p.d = s.d;
       if (Math.abs(p.px - p.x) + Math.abs(p.py - p.y) > 3){ p.px = p.x; p.py = p.y; }
       p.done = s.done || {}; p.drawn = !!s.drawn;
+      p.say = typeof s.say === "string" ? s.say : ""; p.hand = num(s.hand); p.hold = num(s.hold);
+      p.req = s.req || null; p.ack = s.ack || null;
     }
     renderBoard();
+    if (ready) socialEvents();
   });
   const doneObj = {}; for (const k in P.done) if (P.done[k]) doneObj["done/" + k] = true;
   net.update({x:P.x, y:P.y, d:P.d, on:true, name:P.name, drawn:P.drawn, ...doneObj});
@@ -328,7 +340,6 @@ async function initGame(token){
   /* ---------- HUD: progress board ---------- */
   $("#boardBtn").addEventListener("click", () => boardEl.classList.toggle("hidden"));
   $("#boardClose").addEventListener("click", () => boardEl.classList.add("hidden"));
-  if (W >= 900) boardEl.classList.remove("hidden");
   function renderBoard(){
     const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     boardBody.innerHTML = players.map(p => {
@@ -368,23 +379,28 @@ async function initGame(token){
   }
   $("#taskClose").addEventListener("click", closeTask);
   function openTask(id){
-    const t = TASK[id];
-    if (P.done[id]){ say([`${t.icon} ${t.name}: Schon geschafft! ✓`]); return; }
-    say([`${t.icon} Aufgabe: ${t.name}. Bereit?`], () => {
-      $("#taskTitle").textContent = `${t.icon} ${t.name}`;
+    const t = TASK[id], buddy = P.hand >= 0 ? players[P.hand] : null;
+    const forSelf = !P.done[id], forBuddy = !!buddy && !(buddy.done && buddy.done[id]);
+    if (!forSelf && !forBuddy){ say([`${t.icon} ${t.name}: Schon geschafft! ✓`]); return; }
+    say([forSelf ? `${t.icon} Aufgabe: ${t.name}. Bereit?` : `${t.icon} ${t.name} für ${buddy.name} lösen. Bereit?`], () => {
+      $("#taskTitle").textContent = `${t.icon} ${t.name}` + (forBuddy ? ` (auch für ${buddy.name})` : "");
       modal.classList.remove("hidden"); mBody.innerHTML = "";
       const box = document.createElement("div"); box.className = "taskbox"; mBody.appendChild(box);
       let won = false;
       const onWin = () => {
         if (won) return; won = true;
-        P.done[id] = true; net.update({["done/" + id]: true}); saveLocal(); renderBoard();
+        const upd = {};
+        if (!P.done[id]){ P.done[id] = true; upd["done/" + id] = true; }
+        if (forBuddy && P.hand >= 0){ net.updateOther(P.hand, {["done/" + id]: true}); if (buddy.done) buddy.done[id] = true; }
+        if (Object.keys(upd).length) net.update(upd);
+        saveLocal(); renderBoard();
         const ok = document.createElement("div"); ok.className = "taskwin";
         ok.innerHTML = `<div class="big">Geschafft! ✓</div><button class="pbtn" id="taskOk">Weiter</button>`;
         mBody.appendChild(ok);
         ok.querySelector("#taskOk").addEventListener("click", () => {
           closeTask();
           const left = 6 - doneCount(P);
-          say(left ? [`Super, ${t.name} ist erledigt! Noch ${left} ${left === 1 ? "Aufgabe" : "Aufgaben"}.`]
+          say(forBuddy ? [`${t.name} ist für ${buddy.name} erledigt! 🤝`] : left ? [`Super, ${t.name} ist erledigt! Noch ${left} ${left === 1 ? "Aufgabe" : "Aufgaben"}.`]
                    : ["Alle 6 Aufgaben geschafft! 🎉", "Der Wichtel-Topf in der Mitte leuchtet jetzt für dich …"]);
         });
       };
@@ -401,6 +417,101 @@ async function initGame(token){
     box.innerHTML = `<p class="tasknote">Die Aufgabe „${t.name}“ wird gerade noch gebaut.</p><button class="pbtn">Als erledigt markieren (Platzhalter)</button>`;
     box.querySelector("button").addEventListener("click", onWin);
   }
+
+  /* ---------- Social: Sprechblase, an die Hand nehmen, Aufgaben schenken ---------- */
+  const chBox = $("#choice"), chText = $("#choiceText"), chBtns = $("#choiceBtns");
+  const choiceOpen = () => !chBox.classList.contains("hidden");
+  let choiceResolve = null;
+  function choose(text, options){          // options: [label,...] -> index or -1
+    return new Promise(res => {
+      held.clear();
+      chText.textContent = text; chBtns.innerHTML = "";
+      options.forEach((label, i) => {
+        const b = document.createElement("button"); b.className = "pbtn" + (/^(Nein|Abbrechen|Später)/.test(label) ? " gray" : "");
+        b.textContent = label; b.addEventListener("click", () => close(i)); chBtns.appendChild(b);
+      });
+      const close = i => { chBox.classList.add("hidden"); choiceResolve = null; res(i); };
+      choiceResolve = close; chBox.classList.remove("hidden");
+    });
+  }
+  const playerAt = (x, y) => players.find(p => p !== P && p.joined && p.x === x && p.y === y);
+  const nameOf = i => players[i] ? players[i].name : "?";
+
+  async function playerMenu(q){
+    if (P.hold >= 0){ toast("Du wirst gerade an der Hand geführt."); return; }
+    const gifts = TASKS.filter(t => P.done[t.id] && !(q.done && q.done[t.id]));
+    const opts = [], acts = [];
+    if (P.hand < 0 && q.hold < 0 && q.hand < 0){ opts.push(`🤝 ${q.name} an die Hand nehmen`); acts.push("hand"); }
+    if (gifts.length){ opts.push("🎁 Eine Aufgabe schenken"); acts.push("gift"); }
+    if (P.hand === q.i){ opts.push(`${q.name} loslassen`); acts.push("release"); }
+    if (!opts.length){ say([`${q.name} steht hier. Hallo! 👋`]); return; }
+    opts.push("Abbrechen");
+    const i = await choose(q.name, opts), a = acts[i];
+    if (a === "hand"){
+      const ts = Date.now(); net.update({req:{to:q.i, ts}});
+      toast(`Frage an ${q.name} gesendet …`);
+      setTimeout(() => { if (P.hand < 0) net.update({req:null}); }, 45000);
+    } else if (a === "gift"){
+      const j = await choose(`Welche Aufgabe schenkst du ${q.name}?`, [...gifts.map(t => `${t.icon} ${t.name}`), "Abbrechen"]);
+      if (j >= 0 && j < gifts.length){
+        net.updateOther(q.i, {["done/" + gifts[j].id]: true}); if (q.done) q.done[gifts[j].id] = true; renderBoard();
+        say([`Du hast ${q.name} „${gifts[j].name}“ geschenkt. 🎁`]);
+      }
+    } else if (a === "release") releaseHand();
+  }
+  function releaseHand(){
+    if (P.hand >= 0){ net.updateOther(P.hand, {hold:null}); net.update({hand:null, req:null}); P.hand = -1; }
+    if (P.hold >= 0){ net.updateOther(P.hold, {hand:null}); net.update({hold:null}); P.hold = -1; }
+    updateHandBtn();
+  }
+  function updateHandBtn(){
+    const b = $("#handBtn"); const on = P.hand >= 0 || P.hold >= 0;
+    b.classList.toggle("hidden", !on);
+    if (on) b.textContent = P.hand >= 0 ? `🤝 ${nameOf(P.hand)} loslassen` : `🤝 Von ${nameOf(P.hold)} lösen`;
+  }
+  $("#handBtn").addEventListener("click", releaseHand);
+
+  let lastPrevHold = -1;
+  function socialEvents(){
+    // 1) someone asks to take me by the hand
+    for (const p of players){
+      if (p === P || !p.req || p.req.to !== me) continue;
+      const key = `${p.i}:${p.req.ts}`;
+      if (handled.has(key) || Date.now() - p.req.ts > 45000) continue;
+      handled.add(key);
+      if (P.hold >= 0 || P.hand >= 0){ net.update({ack:{to:p.i, ts:p.req.ts, ok:false}}); continue; }
+      choose(`${p.name} möchte dich an die Hand nehmen und Aufgaben für dich lösen. Einverstanden?`, ["Ja, gern!", "Nein danke"]).then(i => {
+        net.update({ack:{to:p.i, ts:p.req.ts, ok:i === 0}});
+        if (i === 0){ P.hold = p.i; net.update({hold:p.i}); updateHandBtn(); toast(`Du folgst jetzt ${p.name}. Mit dem Knopf oben kannst du dich lösen.`); }
+      });
+    }
+    // 2) answers to my request
+    for (const p of players){
+      if (p === P || !p.ack || p.ack.to !== me) continue;
+      const key = `ack:${p.i}:${p.ack.ts}`;
+      if (handled.has(key) || Date.now() - p.ack.ts > 60000) continue;
+      handled.add(key);
+      if (p.ack.ok){ net.update({hand:p.i, req:null}); P.hand = p.i; updateHandBtn(); toast(`${p.name} ist jetzt an deiner Hand. Löse eine Aufgabe, dann bekommt ${p.name} sie auch.`); }
+      else { net.update({req:null}); toast(`${p.name} möchte gerade nicht an die Hand genommen werden.`); }
+    }
+    if (P.hold !== lastPrevHold){ lastPrevHold = P.hold; updateHandBtn(); }
+    updateHandBtn();
+  }
+
+  // Sprechblase
+  const chatBar = $("#chatBar"), chatIn = $("#chatIn");
+  $("#chatBtn").addEventListener("click", () => { chatBar.classList.toggle("hidden"); if (!chatBar.classList.contains("hidden")){ held.clear(); chatIn.value = P.say || ""; chatIn.focus(); } });
+  function sendSay(){ const txt = chatIn.value.trim().slice(0, 80); if (!txt) return; P.say = txt; net.update({say:txt, sayAt:Date.now()}); chatBar.classList.add("hidden"); chatIn.blur(); }
+  function clearSay(){ P.say = ""; net.update({say:null}); chatIn.value = ""; }
+  $("#chatSend").addEventListener("click", sendSay);
+  $("#chatClear").addEventListener("click", () => { clearSay(); chatBar.classList.add("hidden"); });
+  chatIn.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); sendSay(); } if (e.key === "Escape") chatBar.classList.add("hidden"); });
+  let myBubble = null;                                // screen rect of my own bubble
+  cv.addEventListener("pointerdown", e => {
+    if (!myBubble || !P.say) return;
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (x >= myBubble.x && x <= myBubble.x + myBubble.w && y >= myBubble.y && y <= myBubble.y + myBubble.h) clearSay();
+  });
 
   /* ---------- the pot ---------- */
   function potInteract(){
@@ -452,9 +563,10 @@ async function initGame(token){
   /* ---------- input ---------- */
   const held = new Set();                           // directions currently held
   const KEYDIR = {ArrowDown:0, s:0, S:0, ArrowLeft:1, a:1, A:1, ArrowRight:2, d:2, D:2, ArrowUp:3, w:3, W:3};
-  const blocked = () => modalOpen() || revealOpen() || !started;
+  const blocked = () => modalOpen() || revealOpen() || choiceOpen() || !started || P.hold >= 0;
   addEventListener("keydown", e => {
-    if (modalOpen()) return;                        // let the task have the keyboard
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (modalOpen() || choiceOpen()) return;                        // let the task have the keyboard
     if (e.key in KEYDIR){ e.preventDefault(); if (!dialogOpen() && !revealOpen()) held.add(KEYDIR[e.key]); return; }
     if (e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E"){ e.preventDefault(); if (!e.repeat) action(); }
   });
@@ -473,7 +585,7 @@ async function initGame(token){
     if (dialogOpen()){ dialogAdvance(); return; }
     if (step) return;
     const [dx, dy] = DIRS[P.d], o = objAt(P.x + dx, P.y + dy);
-    if (!o) return;
+    if (!o){ const q = playerAt(P.x + dx, P.y + dy); if (q) playerMenu(q); return; }
     if (o.task) openTask(o.task);
     else if (o.id === "pot") potInteract();
     else if (o.id === "board") boardEl.classList.remove("hidden"), say(["Die Aufgaben-Tafel: Hier siehst du, wer schon was geschafft hat."]);
@@ -516,9 +628,14 @@ async function initGame(token){
       } else if (turned) sendPos();
     }
     P.moving = !!step;
+    if (P.hold >= 0){
+      const L = players[P.hold];
+      if (L && (L.prevX !== P.x || L.prevY !== P.y) && (L.x !== P.x || L.y !== P.y)){ P.x = L.prevX; P.y = L.prevY; sendPos(); }
+      if (L) P.d = L.d;
+    }
     // remote players glide toward their tile
     for (const p of players){
-      if (p === P) continue;
+      if (p === P && P.hold < 0) continue;
       const dx = p.x - p.px, dy = p.y - p.py, dist = Math.hypot(dx, dy);
       if (dist > 0.01){ const m = Math.min(dist, dt*SPEED*1.15); p.px += dx/dist*m; p.py += dy/dist*m; p.moving = true; p.anim += dt*SPEED; }
       else { p.px = p.x; p.py = p.y; p.moving = false; }
@@ -566,6 +683,8 @@ async function initGame(token){
       ctx.fillStyle = p === P ? "#f2c14e" : "#fff8ec"; roundRect(sx - w/2, sy - 18, w, 18, 6); ctx.fill();
       ctx.fillStyle = "#2b1d14"; ctx.fillText(label, sx, sy - 8.5);
       ctx.globalAlpha = 1;
+      if (p.say && (p === P || p.on)) drawBubble(p, sx, sy - 24);
+      if (p === P && P.hand >= 0) { ctx.font = "13px system-ui"; ctx.fillText("🤝", sx + w/2 + 10, sy - 8); }
     }
     for (const c of confetti){
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.globalAlpha = Math.min(1, c.life);
@@ -579,6 +698,21 @@ async function initGame(token){
     hint.classList.toggle("hidden", !o || dialogOpen() || !started);
   }
   function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function drawBubble(p, cx, bottom){
+    ctx.save();
+    ctx.font = `600 13px "Pixelify Sans", ui-monospace, monospace`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const words = p.say.split(/\s+/), lines = []; let cur = "";
+    for (const w of words){ const t2 = cur ? cur + " " + w : w; if (ctx.measureText(t2).width > 170 && cur){ lines.push(cur); cur = w; } else cur = t2; }
+    if (cur) lines.push(cur);
+    const shown = lines.slice(0, 4), lh = 17, bw = Math.max(...shown.map(l => ctx.measureText(l).width)) + 20, bh = shown.length*lh + 14;
+    let bx = Math.max(6, Math.min(W - bw - 6, cx - bw/2)), by = Math.max(60, bottom - bh - 8);
+    ctx.globalAlpha = 0.97; ctx.fillStyle = "#fff"; ctx.strokeStyle = "#2b1d14"; ctx.lineWidth = 2;
+    roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 6, by + bh - 1); ctx.lineTo(cx + 6, by + bh - 1); ctx.lineTo(cx, by + bh + 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2b1d14"; shown.forEach((l, k) => ctx.fillText(l, bx + 10, by + 18 + k*lh));
+    if (p === P){ myBubble = {x:bx, y:by, w:bw, h:bh}; ctx.font = "11px system-ui"; ctx.fillStyle = "#9a8a7a"; ctx.fillText("✕", bx + bw - 14, by + 11); }
+    ctx.restore();
+  }
 
   function drawAnimated(){
     // fire
@@ -640,6 +774,7 @@ async function initGame(token){
     update(dt); render();
     requestAnimationFrame(frame);
   }
+  ready = true; socialEvents(); updateHandBtn();
   requestAnimationFrame(frame);
 
   // hooks for automated tests

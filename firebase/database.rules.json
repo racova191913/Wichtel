@@ -6,7 +6,8 @@
         "p": {
           "$pid": {
             ".write": "$pid.matches(/^p[0-9]{1,2}$/)",
-            ".validate": "newData.hasChildren(['x','y'])"
+            ".validate": "newData.hasChildren(['x','y'])",
+            "say": { ".validate": "newData.isString() && newData.val().length <= 100" }
           }
         }
       }
