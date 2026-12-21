@@ -489,7 +489,7 @@ async function initGame(token){
     if (P.drawn) say([`Willkommen zurück, ${names[me]}! 🎄`, "Dein Los kannst du dir am Topf jederzeit nochmal ansehen."]);
     else if (doneCount(P)) say([`Willkommen zurück, ${names[me]}! 🎄`, `Du hast schon ${doneCount(P)} von 6 Aufgaben geschafft.`]);
     else say([
-      `Hallo ${names[me]}! Willkommen im Wichtelhaus. 🎄`,
+      `Hallo ${names[me]}! Willkommen im Домик 2026. 🎄`,
       "Im Wohnzimmer warten 6 Aufgaben auf dich. Die Stationen mit dem roten ! sind noch offen.",
       "Stell dich vor eine Station und drück A (oder Leertaste).",
       "Wenn du alle 6 geschafft hast, öffnet sich der Wichtel-Topf in der Mitte. Viel Spaß!"

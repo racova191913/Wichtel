@@ -16,7 +16,7 @@ async function initLanding(token){
     let who = "";
     try { const d = await unseal(token); if (!Array.isArray(d.n) || typeof d.m !== "number") throw 0; who = String(d.n[d.m]); }
     catch { el.classList.add("hidden"); initGame(token); return; }
-    $("#landing .sub").textContent = `Hallo ${who}! Löse 6 kleine Aufgaben im Wichtelhaus und zieh dann dein geheimes Los. 🎄`;
+    $("#landing .sub").textContent = `Hallo ${who}! Löse 6 kleine Aufgaben im Домик und zieh dann dein geheimes Los. 🎄`;
     play.addEventListener("click", () => {
       try { localStorage.setItem(KEY, location.href); } catch {}
       el.classList.add("hidden"); initGame(token);

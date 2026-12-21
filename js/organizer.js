@@ -108,7 +108,7 @@ function initOrganizer(){
 
   function renderLinks(){
     $("#linksCard").classList.remove("hidden");
-    const greet = n => `Hallo ${n}! 🎄 Hier ist dein persönlicher Wichtel-Link. Im Wichtelhaus warten 6 Aufgaben auf dich, danach darfst du dein Los aus dem Topf ziehen. Der Link ist nur für dich! 🤫\n\n`;
+    const greet = n => `Hallo ${n}! 🎄 Hier ist dein persönlicher Wichtel-Link. Im Домик warten 6 Aufgaben auf dich, danach darfst du dein Los aus dem Topf ziehen. Der Link ist nur für dich! 🤫\n\n`;
     $("#links").innerHTML = links.map((l,i) => {
       const c = colorOf(i);
       const wa = `https://wa.me/?text=${encodeURIComponent(greet(l.name) + l.url)}`;
