@@ -607,7 +607,7 @@ async function initGame(token){
     else say([
       `Hallo ${names[me]}! Willkommen im Домик 2026. 🎄`,
       "Im Wohnzimmer warten 6 Aufgaben auf dich. Die Stationen mit dem roten ! sind noch offen.",
-      "Stell dich vor eine Station und drück A (oder Leertaste).",
+      "Stell dich vor eine Station und drück E (oder Leertaste).",
       "Mit ENTER kannst du jederzeit etwas sagen, dann siehst du eine Sprechblase über deinem Kopf, die auch die anderen sehen.",
       "Wenn du alle 6 geschafft hast, öffnet sich der Wichtel-Topf in der Mitte. Viel Spaß!"
     ]);
@@ -699,7 +699,7 @@ async function initGame(token){
     // hint near interactables
     const [dx, dy] = DIRS[P.d], o = !step && objAt(P.x + dx, P.y + dy);
     const hint = $("#aHint");
-    hint.textContent = o ? (o.task ? `A: ${TASK[o.task].name}` : o.id === "pot" ? "A: Wichtel-Topf" : "A: Ansehen") : "";
+    hint.textContent = o ? (o.task ? `E: ${TASK[o.task].name}` : o.id === "pot" ? "E: Wichtel-Topf" : "E: Ansehen") : "";
     hint.classList.toggle("hidden", !o || dialogOpen() || !started);
   }
   function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
