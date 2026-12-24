@@ -116,6 +116,32 @@
   .tasknote{font-size:16px;line-height:1.5}
   .taskwin{position:absolute;inset:0;background:rgba(255,253,246,.94);display:grid;place-content:center;justify-items:center;gap:16px;font-family:var(--px)}
   .taskwin .big{font-size:40px;color:#1f8a4c;font-weight:700}
+  /* Geschenk für eine Person */
+  #gift{z-index:45;background:rgba(20,10,6,.7)}
+  .gstage{position:relative;width:min(360px,94vw);height:min(470px,92dvh);display:flex;flex-direction:column;align-items:center;color:#fff;font-family:system-ui,sans-serif;perspective:900px}
+  .gtitle{font-family:var(--px);font-size:26px;font-weight:700;margin:4px 0 0;text-shadow:0 3px 0 #2b1d14}
+  .genv{position:absolute;left:50%;bottom:92px;width:min(320px,88vw);height:200px;transform:translateX(-50%);z-index:2;transition:opacity .6s,transform .8s}
+  .genv-front{position:absolute;inset:0;background:linear-gradient(#f3e3c0,#e6cf9f);border:3px solid #2b1d14;border-radius:6px}
+  .genv-front::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 49.3%,rgba(120,80,40,.35) 50%,transparent 51%),linear-gradient(to top left,transparent 49.3%,rgba(120,80,40,.35) 50%,transparent 51%);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+  .genv-flap{position:absolute;left:0;top:0;width:100%;height:105px;background:#d9bd86;border:3px solid #2b1d14;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .7s ease-in,opacity .5s .5s;z-index:2}
+  .torn .genv-flap{transform:rotateX(180deg);opacity:0}
+  .gtear{position:absolute;left:0;right:0;top:0;height:54px;z-index:3;touch-action:none;cursor:ew-resize;display:grid;place-items:center;border-bottom:3px dashed #b3262d;background:rgba(179,38,45,.08)}
+  .gtear span{font-size:13px;color:#7a1a1f;font-weight:700;pointer-events:none}
+  .gtear i{position:absolute;top:0;bottom:0;left:0;width:0;background:rgba(179,38,45,.35);pointer-events:none}
+  .torn .gtear{display:none}
+  .gcardwrap{position:absolute;left:50%;bottom:104px;width:min(290px,80vw);height:190px;transform:translateX(-50%);z-index:1;transition:transform 1s ease-in-out}
+  .torn .gcardwrap{transform:translateX(-50%) translateY(-120px)}
+  .big .gcardwrap{z-index:3;transform:translateX(-50%) translateY(-20px) scale(1.12)}
+  .big .genv{opacity:0;transform:translateX(-50%) translateY(60px);pointer-events:none}
+  .gcard{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s;cursor:pointer;outline:none}
+  .gcard.flip{transform:rotateY(180deg)}
+  .gface{position:absolute;inset:0;backface-visibility:hidden;background:#fffdf6;border:3px solid #2b1d14;border-radius:8px;box-shadow:inset 0 0 0 3px #f2c14e;color:#2b1d14;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px}
+  .gtext{font-family:Georgia,serif;font-style:italic;text-align:center;white-space:pre-wrap;overflow:auto;max-height:100%;line-height:1.35}
+  .gflip{position:absolute;bottom:4px;right:8px;font-size:11px;opacity:.55}
+  .gback{transform:rotateY(180deg);padding:6px}
+  .gback img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+  .ghint{position:absolute;bottom:62px;left:0;right:0;text-align:center;font-size:14px;text-shadow:0 2px 0 #2b1d14;min-height:20px}
+  .gclose{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);padding:8px 18px;font-size:16px}
   /* reveal */
   #reveal{z-index:40}
   .slip{position:relative;width:min(380px,88vw);background:repeating-linear-gradient(#fffdf6 0 30px,#eef2ff 30px 31px);border:4px solid #2b1d14;border-radius:6px;padding:28px 22px 24px;text-align:center;
@@ -270,6 +296,7 @@ Matrix:
   </div>
   <div class="ov hidden" id="task"><div class="pbox"><div class="thead"><span id="taskTitle"></span><button id="taskClose" aria-label="Aufgabe schließen">✕</button></div><div id="taskBody"></div></div></div>
   <div class="ov hidden" id="reveal"></div>
+  <div class="ov hidden" id="gift"></div>
   <div class="ov hidden" id="errorBox">
     <div class="pbox" style="max-width:420px;padding:24px;text-align:center"><h1 style="margin:0 0 8px">Hoppla 🎅</h1>
       <p style="font-family:system-ui,sans-serif;line-height:1.5">Dieser Link funktioniert leider nicht. Vielleicht wurde er beim Kopieren abgeschnitten? Frag am besten nach einem neuen Link.</p></div>
@@ -284,7 +311,9 @@ Matrix:
 <script src="games/fotos.js?v=2612211142"></script>
 <script src="games/fussball.js?v=2612211142"></script>
 <script src="games/reisen.js?v=2612211142"></script>
+<script src="gift-data.js?v=2612241600"></script>
 <script src="js/common.js?v=2612211142"></script>
+<script src="js/gift.js?v=2612241600"></script>
 <script src="js/net.js?v=2612211142"></script>
 <script src="js/organizer.js?v=2612211142"></script>
 <script src="js/landing.js?v=2612211142"></script>

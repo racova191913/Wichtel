@@ -32,6 +32,7 @@ const OBJECTS = [
   {id:"ball",    x:20, y:8, w:1, h:1, task:"fussball"},
   {id:"tree",    x:21, y:2, w:2, h:3, say:"Der Weihnachtsbaum funkelt in allen Farben. 🎄"},
   {id:"gifts",   x:20, y:4, w:1, h:1, say:"Geschenke! Aber die sind noch zu. 🎁"},
+  {id:"mgift",   x:19, y:4, w:1, h:1, say:null},
   {id:"pot",     x:11, y:7, w:2, h:2},
   {id:"sofa",    x:16, y:12, w:4, h:1, say:"Ein weiches Sofa. Erst die Aufgaben, dann ausruhen!"},
   {id:"table",   x:17, y:10, w:2, h:1, say:"Ein Teller Plätzchen. Lecker! 🍪"},
@@ -228,6 +229,11 @@ function paintRoom(names){
   }
   // gifts
   R(c, 20*T+2, 4*T+6, 8, 8, "#d9434a"); R(c, 20*T+5, 4*T+6, 2, 8, "#f2c14e"); R(c, 20*T+9, 4*T+9, 6, 6, "#2471a3"); R(c, 20*T+11, 4*T+9, 2, 6, "#ffffff");
+  // das besondere Geschenk (für genau eine Person): golden mit roter Schleife
+  { const x = 19*T, y = 4*T;
+    R(c, x+1, y+4, 14, 11, "#2b1d14"); R(c, x+2, y+5, 12, 9, "#f2c14e"); R(c, x+7, y+5, 2, 9, "#d62839"); R(c, x+2, y+8, 12, 2, "#d62839");
+    R(c, x+4, y+2, 3, 3, "#d62839"); R(c, x+9, y+2, 3, 3, "#d62839"); R(c, x+7, y+3, 2, 2, "#a31d2b");
+  }
   // sofa (seen from behind-ish, facing up)
   { const x = 16*T, y = 12*T;
     R(c, x, y, 4*T, T, "#2c5f7c"); R(c, x+4, y+2, 4*T-8, 7, "#3c7598"); R(c, x, y+10, 4*T, 6, "#24506a");
@@ -413,6 +419,12 @@ async function initGame(token){
       } catch (e){ console.error(e); box.innerHTML = `<p class="tasknote">Diese Aufgabe hat gerade einen Fehler. Versuch es gleich nochmal.</p>`; }
     });
   }
+  function openMyGift(){
+    say(["Ein goldenes Geschenk mit roter Schleife … 🎁"], async () => {
+      const ok = await WichtelGift.open(token, demo);
+      if (!ok) say(["Auf dem Anhänger steht ein anderer Name. Das Geschenk ist nicht für dich. 🎁"]);
+    });
+  }
   function placeholder(box, t, onWin){
     box.innerHTML = `<p class="tasknote">Die Aufgabe „${t.name}“ wird gerade noch gebaut.</p><button class="pbtn">Als erledigt markieren (Platzhalter)</button>`;
     box.querySelector("button").addEventListener("click", onWin);
@@ -540,7 +552,7 @@ async function initGame(token){
     $("#closeReveal").addEventListener("click", () => { r.classList.add("hidden"); r.innerHTML = ""; });
     burst();
   }
-  const revealOpen = () => !$("#reveal").classList.contains("hidden");
+  const revealOpen = () => !$("#reveal").classList.contains("hidden") || !$("#gift").classList.contains("hidden");
 
   /* ---------- confetti & sound ---------- */
   const confetti = [];
@@ -592,6 +604,7 @@ async function initGame(token){
     if (!o){ const q = playerAt(P.x + dx, P.y + dy); if (q) playerMenu(q); return; }
     if (o.task) openTask(o.task);
     else if (o.id === "pot") potInteract();
+    else if (o.id === "mgift") openMyGift();
     else if (o.id === "board") boardEl.classList.remove("hidden"), say(["Die Aufgaben-Tafel: Hier siehst du, wer schon was geschafft hat."]);
     else if (o.say) say([o.say]);
   }
@@ -699,7 +712,7 @@ async function initGame(token){
     // hint near interactables
     const [dx, dy] = DIRS[P.d], o = !step && objAt(P.x + dx, P.y + dy);
     const hint = $("#aHint");
-    hint.textContent = o ? (o.task ? `E: ${TASK[o.task].name}` : o.id === "pot" ? "E: Wichtel-Topf" : "E: Ansehen") : "";
+    hint.textContent = o ? (o.task ? `E: ${TASK[o.task].name}` : o.id === "pot" ? "E: Wichtel-Topf" : o.id === "mgift" ? "E: Geschenk" : "E: Ansehen") : "";
     hint.classList.toggle("hidden", !o || dialogOpen() || !started);
   }
   function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
@@ -746,6 +759,11 @@ async function initGame(token){
       R(ctx, bx, by + row*1.5, 3, 1, col.body);
       TASKS.forEach((tk, j) => R(ctx, bx + 5 + j*9, by + row*1.5, 7, 1, p.done[tk.id] ? "#2e8b57" : "#e9dcc3"));
     });
+    // Funkeln am besonderen Geschenk
+    for (let k = 0; k < 3; k++){
+      const a = t*2 + k*2.1, on = Math.sin(a) > 0.2, sx = 19*T + 2 + ((k*7) % 12), sy = 4*T + ((k*5) % 8);
+      if (on){ R(ctx, sx, sy, 1, 3, "#fff6c2"); R(ctx, sx-1, sy+1, 3, 1, "#fff6c2"); }
+    }
     // pot
     drawPot();
     // task markers (! open, ✓ done) above stations
