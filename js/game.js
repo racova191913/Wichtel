@@ -32,7 +32,7 @@ const OBJECTS = [
   {id:"ball",    x:20, y:8, w:1, h:1, task:"fussball"},
   {id:"tree",    x:21, y:2, w:2, h:3, say:"Der Weihnachtsbaum funkelt in allen Farben. 🎄"},
   {id:"gifts",   x:20, y:4, w:1, h:1, say:"Geschenke! Aber die sind noch zu. 🎁"},
-  {id:"mgift",   x:19, y:4, w:1, h:1, say:null},
+  {id:"mgift",   x:18, y:4, w:2, h:1, say:null},
   {id:"pot",     x:11, y:7, w:2, h:2},
   {id:"sofa",    x:16, y:12, w:4, h:1, say:"Ein weiches Sofa. Erst die Aufgaben, dann ausruhen!"},
   {id:"table",   x:17, y:10, w:2, h:1, say:"Ein Teller Plätzchen. Lecker! 🍪"},
@@ -229,10 +229,15 @@ function paintRoom(names){
   }
   // gifts
   R(c, 20*T+2, 4*T+6, 8, 8, "#d9434a"); R(c, 20*T+5, 4*T+6, 2, 8, "#f2c14e"); R(c, 20*T+9, 4*T+9, 6, 6, "#2471a3"); R(c, 20*T+11, 4*T+9, 2, 6, "#ffffff");
-  // das besondere Geschenk (für genau eine Person): golden mit roter Schleife
-  { const x = 19*T, y = 4*T;
-    R(c, x+1, y+4, 14, 11, "#2b1d14"); R(c, x+2, y+5, 12, 9, "#f2c14e"); R(c, x+7, y+5, 2, 9, "#d62839"); R(c, x+2, y+8, 12, 2, "#d62839");
-    R(c, x+4, y+2, 3, 3, "#d62839"); R(c, x+9, y+2, 3, 3, "#d62839"); R(c, x+7, y+3, 2, 2, "#a31d2b");
+  // das besondere Geschenk (für genau eine Person): großes goldenes Paket mit roter Schleife
+  { const x = 18*T + 1, y = 4*T - 8;
+    R(c, x+3, y+27, 28, 3, "rgba(0,0,0,.25)");
+    R(c, x, y+9, 30, 19, "#2b1d14"); R(c, x+1, y+10, 28, 17, "#f2c14e"); R(c, x+1, y+10, 28, 3, "#ffe08a"); R(c, x+1, y+24, 28, 3, "#c98f1b");
+    R(c, x+13, y+10, 4, 17, "#d62839"); R(c, x+14, y+10, 1, 17, "#ff6b78");
+    R(c, x-2, y+5, 34, 6, "#2b1d14"); R(c, x-1, y+6, 32, 4, "#f7cf5e"); R(c, x+13, y+6, 4, 4, "#d62839");
+    R(c, x+5, y-1, 9, 8, "#2b1d14"); R(c, x+6, y, 7, 6, "#d62839"); R(c, x+8, y+2, 3, 3, "#a31d2b");
+    R(c, x+16, y-1, 9, 8, "#2b1d14"); R(c, x+17, y, 7, 6, "#d62839"); R(c, x+19, y+2, 3, 3, "#a31d2b");
+    R(c, x+13, y+2, 4, 5, "#2b1d14"); R(c, x+14, y+3, 2, 3, "#ff6b78");
   }
   // sofa (seen from behind-ish, facing up)
   { const x = 16*T, y = 12*T;
@@ -759,10 +764,17 @@ async function initGame(token){
       R(ctx, bx, by + row*1.5, 3, 1, col.body);
       TASKS.forEach((tk, j) => R(ctx, bx + 5 + j*9, by + row*1.5, 7, 1, p.done[tk.id] ? "#2e8b57" : "#e9dcc3"));
     });
-    // Funkeln am besonderen Geschenk
-    for (let k = 0; k < 3; k++){
-      const a = t*2 + k*2.1, on = Math.sin(a) > 0.2, sx = 19*T + 2 + ((k*7) % 12), sy = 4*T + ((k*5) % 8);
-      if (on){ R(ctx, sx, sy, 1, 3, "#fff6c2"); R(ctx, sx-1, sy+1, 3, 1, "#fff6c2"); }
+    // besonderes Geschenk: pulsierender Schein, Funkeln und ein hüpfendes Herz
+    { const gx = 19*T, gy = 4*T + 2, pulse = .5 + .5*Math.sin(t*2.6);
+      ctx.save(); const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, 34 + pulse*6);
+      gr.addColorStop(0, "rgba(255,226,140," + (.45 + pulse*.25) + ")"); gr.addColorStop(1, "rgba(255,226,140,0)");
+      ctx.fillStyle = gr; ctx.fillRect(gx - 44, gy - 44, 88, 88); ctx.restore();
+      for (let k = 0; k < 6; k++){
+        const a = t*1.4 + k*1.05, on = Math.sin(a*2.3 + k) > -0.1, sx = gx - 18 + ((k*11 + Math.floor(t*1.5)*5) % 36), sy = gy - 14 + ((k*7 + Math.floor(t*1.5)*3) % 24);
+        if (on){ R(ctx, sx, sy-1, 1, 3, "#fff6c2"); R(ctx, sx-1, sy, 3, 1, "#fff6c2"); }
+      }
+      const hy = 4*T - 20 - Math.round(Math.abs(Math.sin(t*4))*4);
+      R(ctx, gx - 4, hy, 3, 2, "#d62839"); R(ctx, gx + 1, hy, 3, 2, "#d62839"); R(ctx, gx - 5, hy + 1, 10, 3, "#d62839"); R(ctx, gx - 3, hy + 4, 6, 2, "#d62839"); R(ctx, gx - 1, hy + 6, 2, 1, "#d62839");
     }
     // pot
     drawPot();

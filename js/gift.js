@@ -5,9 +5,9 @@
    Link hat, kann die Karte nicht entschlüsseln und bekommt nur "nicht für dich". Gebaut wird gift-data.js mit tools/make-gift.js. */
 const WichtelGift = (() => {
   const SAMPLE = {
-    text: "Frohe Weihnachten! 🎄\n\n(Beispiel: Hier steht später der echte Kartentext.)",
+    text: "Frohe Weihnachten!\n\nHier steht später der echte Kartentext. Das ist nur ein Beispiel zum Ausprobieren.",
     img: "data:image/svg+xml;utf8," + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="360"><rect width="560" height="360" fill="#fdf1d6"/><rect x="14" y="14" width="532" height="332" fill="none" stroke="#b3262d" stroke-width="6" stroke-dasharray="14 8"/><text x="280" y="190" font-size="34" text-anchor="middle" font-family="sans-serif" fill="#2b1d14">Hier kommt dein Bild hin 🎁</text></svg>')
+      '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#fdf1d6"/><rect x="14" y="14" width="612" height="332" fill="none" stroke="#b3262d" stroke-width="6" stroke-dasharray="14 8"/><text x="320" y="190" font-size="34" text-anchor="middle" font-family="sans-serif" fill="#2b1d14">Hier kommt dein Bild hin 🎁</text></svg>')
   };
 
   async function decrypt(token){
@@ -22,40 +22,67 @@ const WichtelGift = (() => {
     } catch { return null; }
   }
 
+  function burst(cv, x, y, n){
+    const c = cv.getContext("2d"), W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight;
+    const cols = ["#ffe29a","#fff6d6","#f2c14e","#ffffff","#e0505a"];
+    const ps = Array.from({length:n}, () => { const a = Math.random()*Math.PI*2, v = 2 + Math.random()*7;
+      return {x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 3, r:1.5 + Math.random()*3.5, c:cols[Math.floor(Math.random()*cols.length)], life:50 + Math.random()*50, rot:Math.random()*6}; });
+    let f = 0;
+    (function tick(){
+      c.clearRect(0, 0, W, H); let alive = false;
+      for (const p of ps){
+        if (p.life-- <= 0) continue; alive = true;
+        p.x += p.vx; p.y += p.vy; p.vy += .18; p.vx *= .985; p.rot += .15;
+        c.globalAlpha = Math.max(0, Math.min(1, p.life/30)); c.fillStyle = p.c;
+        c.save(); c.translate(p.x, p.y); c.rotate(p.rot);
+        if (p.r > 3) c.fillRect(-p.r, -p.r/2, p.r*2, p.r); else { c.fillRect(-p.r/2, -p.r*1.6, p.r, p.r*3.2); c.fillRect(-p.r*1.6, -p.r/2, p.r*3.2, p.r); }
+        c.restore();
+      }
+      if (alive && ++f < 220) requestAnimationFrame(tick); else c.clearRect(0, 0, W, H);
+    })();
+  }
+
   function show(gift){
     const ov = $("#gift");
     ov.className = "ov";
     ov.innerHTML = `<div class="gstage">
-      <div class="gtitle">Für dich! 💌</div>
+      <div class="gtitle">Für dich!</div>
+      <div class="gglow"></div>
       <div class="gcardwrap"><div class="gcard" tabindex="0" role="button" aria-label="Karte umdrehen">
-        <div class="gface gfront"><div class="gtext"></div><div class="gflip">↻ tippen zum Umdrehen</div></div>
-        <div class="gface gback"><img alt="Bild auf der Karte"></div></div></div>
-      <div class="genv"><div class="genv-flap"></div><div class="genv-front"></div>
-        <div class="gtear"><i></i><span>↔ hier entlang wischen</span></div></div>
+        <div class="gface gfront"><img alt="Vorderseite der Karte"></div>
+        <div class="gface gback"><div class="gh"></div><div class="gb"></div><div class="gorn">✦ ✦ ✦</div></div></div></div>
+      <div class="genv"><div class="genv-front"></div><div class="genv-flap"></div><div class="genv-seal">✦</div>
+        <div class="gtear"><i></i><span>✂ hier entlang wischen ➜</span></div></div>
+      <canvas class="gfx"></canvas>
       <div class="ghint">Wische über den Briefumschlag, um ihn aufzureißen.</div>
       <button class="pbtn gclose">Schließen</button></div>`;
     const q = s => ov.querySelector(s);
-    const txt = q(".gtext"); txt.textContent = gift.text;
-    txt.style.fontSize = gift.text.length > 320 ? "13px" : gift.text.length > 180 ? "16px" : "20px";
-    if (gift.img) q(".gback img").src = gift.img; else q(".gback").textContent = "🎁";
-    const tear = q(".gtear"), fill = q(".gtear i"), hint = q(".ghint"), card = q(".gcard");
-    let torn = false, lo = 0, hi = 0, down = false;
-
+    const parts = gift.text.split(/\n\s*\n/);
+    q(".gh").textContent = parts.length > 1 ? parts[0] : "";
+    q(".gb").textContent = parts.length > 1 ? parts.slice(1).join("\n\n") : gift.text;
+    const body = q(".gb"), len = body.textContent.length;
+    if (len > 160) body.style.fontSize = `calc(var(--cw) * ${len > 260 ? .046 : .054})`;
+    if (gift.img) q(".gfront img").src = gift.img;
+    const tear = q(".gtear"), fill = q(".gtear i"), hint = q(".ghint"), card = q(".gcard"), cv = q(".gfx");
+    let torn = false, lo = 0, hi = 0, down = false, flipped = false;
     function open(){
-      if (torn) return; torn = true; fill.style.width = "100%";
+      if (torn) return; torn = true; fill.style.width = "100%"; fill.style.left = "0";
       ov.classList.add("torn"); hint.textContent = "";
-      setTimeout(() => { ov.classList.add("big"); hint.textContent = "Tippe auf die Karte, um sie umzudrehen."; }, 1100);
+      const env = q(".genv").getBoundingClientRect(), st = q(".gstage").getBoundingClientRect();
+      burst(cv, env.left - st.left + env.width/2, env.top - st.top + 10, 90);
+      setTimeout(() => burst(cv, env.left - st.left + env.width/2, env.top - st.top - 60, 60), 700);
+      setTimeout(() => { ov.classList.add("big"); hint.textContent = "Tippe auf die Karte, um sie umzudrehen."; }, 1500);
     }
-    const flip = () => { if (ov.classList.contains("big")) card.classList.toggle("flip"); };
+    const flip = () => { if (ov.classList.contains("big")){ card.classList.toggle("flip"); flipped = !flipped; } };
     tear.addEventListener("pointerdown", e => { if (torn) return; e.preventDefault(); tear.setPointerCapture(e.pointerId); down = true; lo = hi = e.clientX; });
     tear.addEventListener("pointermove", e => {
       if (!down || torn) return;
       lo = Math.min(lo, e.clientX); hi = Math.max(hi, e.clientX);
-      const w = tear.getBoundingClientRect().width, p = Math.min(1, (hi - lo) / (w * 0.85));
-      fill.style.left = (lo - tear.getBoundingClientRect().left) + "px"; fill.style.width = (hi - lo) + "px";
+      const r = tear.getBoundingClientRect(), p = (hi - lo) / (r.width * 0.85);
+      fill.style.left = (lo - r.left) + "px"; fill.style.width = (hi - lo) + "px";
       if (p >= 1) open();
     });
-    const up = () => { down = false; if (!torn){ fill.style.width = "0"; } };
+    const up = () => { down = false; if (!torn) fill.style.width = "0"; };
     ["pointerup","pointercancel"].forEach(ev => tear.addEventListener(ev, up));
     card.addEventListener("click", flip);
     const key = e => {
